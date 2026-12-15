@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 454 320" width="454" height="320" role="img" aria-labelledby="title desc">
+  <title id="title">기본 TF-IDF 모델의 혼동 행렬</title>
+  <desc id="desc">실제 부정 200건 중 159건, 긍정 200건 중 153건을 맞혔다.</desc>
+  <rect width="454" height="320" rx="12" fill="#f6f8fb"/>
+  <g font-family="sans-serif" text-anchor="middle" fill="#15354b" font-size="15">
+    <text x="189" y="36">예측 부정</text><text x="349" y="36">예측 긍정</text>
+    <text x="56" y="113">실제 부정</text><text x="56" y="235">실제 긍정</text>
+    <rect x="111" y="50" width="156" height="118" rx="6" fill="#075d64"/>
+    <rect x="271" y="50" width="156" height="118" rx="6" fill="#c8e5e4"/>
+    <rect x="111" y="172" width="156" height="118" rx="6" fill="#b9dcdb"/>
+    <rect x="271" y="172" width="156" height="118" rx="6" fill="#0b686e"/>
+    <g font-size="32" font-weight="bold">
+      <text x="189" y="120" fill="white">159</text><text x="349" y="120">41</text>
+      <text x="189" y="242">47</text><text x="349" y="242" fill="white">153</text>
+    </g>
+  </g>
+</svg>
