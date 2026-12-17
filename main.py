@@ -24,15 +24,26 @@ JUDGMENTS = {
 }
 
 
+def verify_index(engine, query, hits):
+    scan = engine.search(query, method="scan")
+    if [i for _, i, _ in hits] != [i for _, i, _ in scan]:
+        raise AssertionError(query)
+    np.testing.assert_allclose(
+        [h[0] for h in hits], [h[0] for h in scan], rtol=0, atol=1e-12
+    )
+
+
 def evaluate(train, test):
     from src.classification import classify
 
     labels = {i: label for i, _, label in train + test}
+    cases = [(target, query) for target, queries in QUERIES.items() for query in queries]
     engine = Search(train + test)
     for mode in ("raw", "log"):
         verify(engine.model, engine.docs, mode)
     for mode in MODES:
-        engine.set_mode(mode)
+        if mode != engine.mode:
+            engine.set_mode(mode)
         for method in (["index", "bm25"] if mode == "raw" else ["index"]):
             relevant = 0
             for query, (positive, negative) in JUDGMENTS.items():
@@ -43,31 +54,24 @@ def evaluate(train, test):
             print(mode, method, "manual-P@5", relevant / (5 * len(JUDGMENTS)))
             matches = []
             reciprocal = []
-            for target, queries in QUERIES.items():
-                for query in queries:
-                    hits = engine.search(query, method=method)
-                    if method == "index":
-                        scan = engine.search(query, method="scan")
-                        if [i for _, i, _ in hits] != [i for _, i, _ in scan]:
-                            raise AssertionError(query)
-                        np.testing.assert_allclose(
-                            [h[0] for h in hits], [h[0] for h in scan], rtol=0, atol=1e-12
-                        )
-                    ranks = [r for r, (_, i, _) in enumerate(hits, 1) if labels[i] == target]
-                    matches.append(len(ranks))
-                    reciprocal.append(1 / ranks[0] if ranks else 0)
-                    print(mode, method, query, matches[-1], [i for _, i, _ in hits])
+            for target, query in cases:
+                hits = engine.search(query, method=method)
+                if method == "index":
+                    verify_index(engine, query, hits)
+                ranks = [r for r, (_, i, _) in enumerate(hits, 1) if labels[i] == target]
+                matches.append(len(ranks))
+                reciprocal.append(1 / ranks[0] if ranks else 0)
+                print(mode, method, query, matches[-1], [i for _, i, _ in hits])
             print(mode, method, "polarity@5", sum(matches) / (5 * len(matches)),
                   "polarity-MRR@5", np.mean(reciprocal))
     engine.set_mode("raw")
     for method in ("scan", "index"):
         def batch():
-            for queries in QUERIES.values():
-                for query in queries:
-                    engine.search(query, method=method)
+            for _, query in cases:
+                engine.search(query, method=method)
         batch()
         timings = repeat(batch, repeat=7, number=1)
-        print(method, "ms/query", median(timings) * 1000 / sum(map(len, QUERIES.values())))
+        print(method, "ms/query", median(timings) * 1000 / len(cases))
     classify(train, test)
 
 

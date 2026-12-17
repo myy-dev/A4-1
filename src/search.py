@@ -10,6 +10,7 @@ class Search:
     def __init__(self, records, mode="raw"):
         self.records = records
         self.docs = [tokenize(text) for _, text, _ in records]
+        self.lengths = np.array([len(doc) for doc in self.docs])[:, None]
         self.model = Tfidf(self.docs)
         self.set_mode(mode)
         self.postings = {word: [] for word in self.model.vocab}
@@ -25,11 +26,10 @@ class Search:
 
     def bm25(self, columns, k1=1.5, b=0.75):
         counts = self.model.counts
-        lengths = counts.sum(axis=1, keepdims=True)
         df = self.model.df[columns]
         idf = np.log1p((len(counts) - df + 0.5) / (df + 0.5))
         tf = counts[:, columns]
-        penalty = k1 * (1 - b + b * lengths / lengths.mean())
+        penalty = k1 * (1 - b + b * self.lengths / self.lengths.mean())
         return (idf * tf * (k1 + 1) / (tf + penalty)).sum(axis=1)
 
     def search(self, query, topk=5, method="index"):
